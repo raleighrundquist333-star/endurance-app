@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Endurance AI Coach</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 900px;
+      margin: 30px auto;
+      padding: 0 16px;
+    }
+    h1, h2 {
+      margin-bottom: 8px;
+    }
+    section {
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 24px;
+      background: #f9f9f9;
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+    input, textarea, select, button {
+      width: 100%;
+      padding: 8px;
+      margin-top: 4px;
+      box-sizing: border-box;
+      font-size: 14px;
+    }
+    button {
+      margin-top: 12px;
+      cursor: pointer;
+    }
+    pre {
+      white-space: pre-wrap;
+      background: #fff;
+      border: 1px solid #ddd;
+      padding: 10px;
+      border-radius: 4px;
+      min-height: 60px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Endurance AI Coach</h1>
+  <p>This page has three tools: <strong>Daily Coach</strong>, <strong>Plan Generator</strong>, and <strong>Workout Log</strong>.</p>
+
+  <!-- DAILY COACH SECTION -->
+  <section>
+    <h2>Daily Coach</h2>
+    <p>Ask the coach about today's workout.</p>
+
+    <label for="dc_name">Your Name</label>
+    <input id="dc_name" placeholder="Raleigh" />
+
+    <label for="dc_sport">Sport</label>
+    <input id="dc_sport" placeholder="cross country running, xc skiing, cycling" />
+
+    <label for="dc_today_workout">Today's Workout</label>
+    <textarea id="dc_today_workout" rows="3" placeholder="6 x 3 minutes at threshold with 2 minutes easy jog between, plus warm-up and cool-down"></textarea>
+
+    <label for="dc_yesterday">Yesterday's Workout</label>
+    <input id="dc_yesterday" placeholder="Easy 30-minute run, rest day, etc." />
+
+    <label for="dc_fatigue">Fatigue Level (1–10 or description)</label>
+    <input id="dc_fatigue" placeholder="3/10, feeling pretty good" />
+
+    <label for="dc_question">Question for the Coach</label>
+    <textarea id="dc_question" rows="3" placeholder="How hard should this feel and what should I focus on with my form?"></textarea>
+
+    <button id="askButton">Ask Daily Coach</button>
+
+    <pre id="dc_response">Coach response will appear here...</pre>
+  </section>
+
+  <!-- PLAN GENERATOR SECTION -->
+  <section>
+    <h2>Plan Generator</h2>
+    <p>Generate a multi-week training plan.</p>
+
+    <label for="pg_name">Your Name</label>
+    <input id="pg_name" placeholder="Raleigh" />
+
+    <label for="pg_sport">Primary Sport</label>
+    <input id="pg_sport" placeholder="cross country running, xc skiing, cycling" />
+
+    <label for="pg_current_level">Current Level (e.g. beginner, intermediate, advanced)</label>
+    <input id="pg_current_level" placeholder="intermediate" />
+
+    <label for="pg_days_per_week">Days per Week You Can Train</label>
+    <input id="pg_days_per_week" type="number" min="1" max="7" placeholder="5" />
+
+    <label for="pg_long_day">Preferred Long-Day (e.g. Saturday)</label>
+    <input id="pg_long_day" placeholder="Saturday" />
+
+    <label for="pg_weeks">Plan Length (weeks)</label>
+    <input id="pg_weeks" type="number" min="1" max="24" placeholder="8" />
+
+    <label for="pg_goal">Goal</label>
+    <textarea id="pg_goal" rows="3" placeholder="Run a 5k under 17:30, build ski endurance for winter, complete a 100k ride, etc."></textarea>
+
+    <button id="generateButton">Generate Training Plan</button>
+
+    <pre id="pg_response">Your training plan will appear here...</pre>
+  </section>
+
+  <!-- WORKOUT LOG SECTION -->
+  <section>
+    <h2>Workout Log & History</h2>
+    <p>Log today's workout and view recent history.</p>
+
+    <label for="log_date">Date</label>
+    <input id="log_date" type="date" />
+
+    <label for="log_sport">Sport</label>
+    <input id="log_sport" placeholder="running, xc skiing, cycling, etc." />
+
+    <label for="log_description">Workout Description</label>
+    <textarea id="log_description" rows="3" placeholder="Example: 45-minute easy run, RPE 3–4/10, mostly flat, felt good."></textarea>
+
+    <label for="log_rpe">RPE (how hard it felt, 1–10)</label>
+    <input id="log_rpe" placeholder="e.g. 3/10" />
+
+    <label for="log_fatigue">Fatigue (how tired overall, 1–10)</label>
+    <input id="log_fatigue" placeholder="e.g. 4/10" />
+
+    <label for="log_notes">Extra Notes</label>
+    <textarea id="log_notes" rows="2" placeholder="Any pain, soreness, weather notes, mental feeling, etc."></textarea>
+
+    <button id="logButton">Log Workout</button>
+    <button id="historyButton">Load Workout History</button>
+
+    <pre id="log_response">Log status will appear here...</pre>
+    <pre id="history_list">Workout history will appear here...</pre>
+  </section>
+
+  <script>
+    // DAILY COACH HANDLER
+    document.getElementById("askButton").onclick = async function () {
+      const name = document.getElementById("dc_name").value || "Athlete";
+      const sport = document.getElementById("dc_sport").value || "endurance";
+      const today_workout = document.getElementById("dc_today_workout").value;
+      const yesterday = document.getElementById("dc_yesterday").value;
+      const fatigue = document.getElementById("dc_fatigue").value;
+      const question = document.getElementById("dc_question").value;
+
+      const responseEl = document.getElementById("dc_response");
+      responseEl.textContent = "Asking coach...";
+
+      try {
+        const res = await fetch("http://localhost:5000/daily-coach", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name,
+            sport,
+            today_workout,
+            question,
+            yesterday,
+            fatigue
+          })
+        });
+
+        if (!res.ok) {
+          const text = await res.text();
+          responseEl.textContent = "Error from server: " + text;
+          return;
+        }
+
+        const data = await res.json();
+        responseEl.textContent = data.message || "No message received.";
+      } catch (err) {
+        responseEl.textContent = "Error calling server: " + err;
+      }
+    };
+
+    // PLAN GENERATOR HANDLER
+    document.getElementById("generateButton").onclick = async function () {
+      const name = document.getElementById("pg_name").value || "Athlete";
+      const sport = document.getElementById("pg_sport").value || "endurance";
+      const current_level = document.getElementById("pg_current_level").value || "intermediate";
+      const days_per_week = document.getElementById("pg_days_per_week").value || "5";
+      const long_day = document.getElementById("pg_long_day").value || "Saturday";
+      const weeks = document.getElementById("pg_weeks").value || "8";
+      const goal = document.getElementById("pg_goal").value || "General endurance and fitness";
+
+      const responseEl = document.getElementById("pg_response");
+      responseEl.textContent = "Generating plan...";
+
+      try {
+        const res = await fetch("http://localhost:5000/generate-plan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name,
+            sport,
+            current_level,
+            days_per_week,
+            long_day,
+            weeks,
+            goal
+          })
+        });
+
+        if (!res.ok) {
+          const text = await res.text();
+          responseEl.textContent = "Error from server: " + text;
+          return;
+        }
+
+        const data = await res.json();
+        responseEl.textContent = data.plan || "No plan received.";
+      } catch (err) {
+        responseEl.textContent = "Error calling server: " + err;
+      }
+    };
+
+    // LOG WORKOUT HANDLER
+    document.getElementById("logButton").onclick = async function () {
+      const date = document.getElementById("log_date").value;
+      const sport = document.getElementById("log_sport").value;
+      const description = document.getElementById("log_description").value;
+      const rpe = document.getElementById("log_rpe").value;
+      const fatigue = document.getElementById("log_fatigue").value;
+      const notes = document.getElementById("log_notes").value;
+
+      const responseEl = document.getElementById("log_response");
+      responseEl.textContent = "Saving workout...";
+
+      try {
+        const res = await fetch("http://localhost:5000/log-workout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            date,
+            sport,
+            description,
+            rpe,
+            fatigue,
+            notes
+          })
+        });
+
+        if (!res.ok) {
+          const text = await res.text();
+          responseEl.textContent = "Error from server: " + text;
+          return;
+        }
+
+        const data = await res.json();
+        if (data.success) {
+          responseEl.textContent = "Workout logged!";
+        } else {
+          responseEl.textContent = "Unexpected response from server.";
+        }
+      } catch (err) {
+        responseEl.textContent = "Error calling server: " + err;
+      }
+    };
+
+    // LOAD WORKOUT HISTORY HANDLER
+    document.getElementById("historyButton").onclick = async function () {
+      const historyEl = document.getElementById("history_list");
+      historyEl.textContent = "Loading history...";
+
+      try {
+        const res = await fetch("http://localhost:5000/workout-history");
+        if (!res.ok) {
+          const text = await res.text();
+          historyEl.textContent = "Error from server: " + text;
+          return;
+        }
+
+        const data = await res.json();
+        const workouts = data.workouts || [];
+
+        if (workouts.length === 0) {
+          historyEl.textContent = "No workouts logged yet.";
+          return;
+        }
+
+        const lines = workouts.map(w => {
+          return `${w.date} – ${w.sport}
+  Workout: ${w.description}
+  RPE: ${w.rpe || "N/A"}, Fatigue: ${w.fatigue || "N/A"}
+  Notes: ${w.notes || ""}
+`;
+        });
+
+        historyEl.textContent = lines.join("\n-----------------------------\n");
+      } catch (err) {
+        historyEl.textContent = "Error calling server: " + err;
+      }
+    };
+  </script>
+</body>
+</html>
